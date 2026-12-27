@@ -1,1 +1,94 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Studio | NMC</title><link rel="stylesheet" href="css/style.css"></head><body class="admin"><header><a class="logo" href="index.html">N<span>MC</span><small>ADMIN STUDIO</small></a><a href="index.html">View store ↗</a></header><main class="admin-layout"><aside><small>CONTROL CENTER</small><h2>Admin Studio</h2><button data-tab="products" class="selected">Products</button><button data-tab="orders">Orders</button><button data-tab="settings">Settings</button><p class="muted">Preview only. Secure admin login must be connected before launch.</p></aside><section><div class="heading"><small>MANAGE YOUR STORE</small><h1 id="adminTitle">Products</h1></div><div id="adminProducts"><button class="btn gold" id="addProduct">＋ Add product</button><div id="productForm"></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead><tbody id="productRows"></tbody></table></div></div><div id="adminOrders" hidden><div class="tablewrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead><tbody id="orderRows"></tbody></table></div></div><div id="adminSettings" hidden class="panel"><label>Store name<input id="storeName" value="NEW MATCHING CENTER"></label><label>Contact number<input id="storePhone"></label><label>Delivery fee<input id="delivery" type="number" value="200"></label><label>Free delivery above<input id="freeAbove" type="number" value="5000"></label><button class="btn" id="saveSettings">Save settings</button></div></section></main><script src="js/store.js"></script><script src="js/admin.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEW MATCHING CENTER | Admin</title>
+<style>
+:root{--navy:#101d32;--navy2:#192b46;--gold:#c6a66a;--cream:#f6f2e9;--ink:#172235;--muted:#738096;--line:#e7e2d8;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:var(--ink);font:15px/1.5 Arial,sans-serif}
+header{background:var(--navy);color:white;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:1.5px}.brand small{display:block;color:#d7c39c;font-weight:500;letter-spacing:2px;font-size:10px}
+header a{color:#f2dfb8;text-decoration:none;font-size:13px}
+.wrap{max-width:1200px;margin:24px auto;padding:0 16px}.notice{background:#fff7e8;border:1px solid #ead6ae;border-radius:12px;padding:13px 16px;margin-bottom:18px;color:#735522;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}.stat,.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:18px}.stat span{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:26px;margin-top:4px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tab,button{border:0;border-radius:9px;padding:11px 15px;background:var(--navy);color:white;font-weight:700;cursor:pointer}.tab{background:#e8eaf0;color:var(--navy)}.tab.active{background:var(--navy);color:white}
+.panel h2{margin:0 0 16px;font-size:20px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font-size:12px;font-weight:700;color:#596579}input,textarea,select{width:100%;border:1px solid #dce0e6;border-radius:9px;padding:11px;font:inherit;background:white;color:var(--ink)}textarea{min-height:80px;resize:vertical}.checks{display:flex;gap:10px;flex-wrap:wrap}.checks label{display:flex;align-items:center;gap:6px;background:#f5f6f8;padding:8px 10px;border-radius:8px;font-weight:500}.checks input{width:auto}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.secondary{background:#e9edf3;color:var(--navy)}.danger{background:#a63c3c}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-size:11px;text-transform:uppercase}td img{width:48px;height:48px;object-fit:cover;border-radius:8px;background:#eee}.pill{display:inline-block;background:#f0eadf;color:#765d32;border-radius:20px;padding:3px 8px;font-size:11px;margin:2px}.empty{padding:30px;text-align:center;color:var(--muted)}.hidden{display:none!important}
+@media(max-width:650px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.wrap{margin:15px auto}.panel{padding:14px}header{padding:16px}}
+</style>
+</head>
+<body>
+<header><div class="brand">NEW MATCHING CENTER<small>ADMIN CONTROL PANEL</small></div><a href="./index.html">← View Store</a></header>
+<main class="wrap">
+<div class="notice"><b>Setup note:</b> Yeh admin panel abhi browser ke local storage mein demo data save karta hai. Isay live customers, website products aur orders ke saath chalane ke liye Supabase connection aur secure admin login aglay step mein connect karna hoga. Is page ko abhi public production admin na samjhein.</div>
+<div class="stats">
+ <div class="stat"><span>Total Products</span><strong id="productCount">0</strong></div>
+ <div class="stat"><span>Categories</span><strong id="categoryCount">0</strong></div>
+ <div class="stat"><span>Orders in this browser</span><strong id="orderCount">0</strong></div>
+</div>
+<div class="tabs">
+ <button class="tab active" data-tab="products">Products</button>
+ <button class="tab" data-tab="add">Add Product</button>
+ <button class="tab" data-tab="categories">Categories</button>
+ <button class="tab" data-tab="orders">Orders</button>
+</div>
+<section id="products" class="panel">
+ <h2>Manage Products</h2><div class="tablewrap"><table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Category</th><th>Shopping For</th><th>Actions</th></tr></thead><tbody id="productRows"></tbody></table></div>
+ <div id="emptyProducts" class="empty">Abhi koi product add nahi hua.</div>
+</section>
+<section id="add" class="panel hidden">
+ <h2 id="formTitle">Add New Product</h2>
+ <form id="productForm"><input type="hidden" id="editId">
+ <div class="grid">
+  <div class="field"><label>Product Name *</label><input id="name" required placeholder="e.g. Premium Cotton Suit"></div>
+  <div class="field"><label>Category *</label><input id="category" required list="categoryOptions" placeholder="Apni category likhein"><datalist id="categoryOptions"></datalist></div>
+  <div class="field"><label>Price (PKR) *</label><input id="price" type="number" min="0" required></div>
+  <div class="field"><label>Stock Quantity</label><input id="stock" type="number" min="0" value="0"></div>
+  <div class="field full"><label>Image URL</label><input id="image" type="url" placeholder="https://..."></div>
+  <div class="field full"><label>Description</label><textarea id="description" placeholder="Product details..."></textarea></div>
+  <div class="field full"><label>Shopping For * (kam az kam aik select karein)</label><div class="checks" id="audienceChecks"></div></div>
+  <div class="field full"><label>Sizes (comma separated)</label><input id="sizes" placeholder="S, M, L, XL"></div>
+  <div class="field full"><label>Colours (comma separated)</label><input id="colors" placeholder="Black, White, Blue"></div>
+ </div><div class="actions"><button type="submit">Save Product</button><button type="button" class="secondary" id="resetForm">Clear</button></div>
+ </form>
+</section>
+<section id="categories" class="panel hidden"><h2>Categories</h2><div class="field"><label>Add your own category</label><input id="newCategory" placeholder="e.g. Winter Collection"></div><div class="actions"><button id="addCategory">Add Category</button></div><div id="categoryList" style="margin-top:15px"></div></section>
+<section id="orders" class="panel hidden"><h2>Orders</h2><div class="empty">Live customer orders abhi connect nahi hain. Supabase backend connect karne ke baad yahan orders, customer details aur status update show honge.</div></section>
+</main>
+<script>
+const AUDIENCES=['Boy','Girl','Baby Boy','Baby Girl','Men','Women'];
+const PRODUCT_KEY='nmc_admin_demo_products_v1', CATEGORY_KEY='nmc_admin_demo_categories_v1';
+let products=JSON.parse(localStorage.getItem(PRODUCT_KEY)||'[]');
+let categories=JSON.parse(localStorage.getItem(CATEGORY_KEY)||'[]');
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(PRODUCT_KEY,JSON.stringify(products));localStorage.setItem(CATEGORY_KEY,JSON.stringify(categories));render()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ $('productCount').textContent=products.length;$('categoryCount').textContent=categories.length;
+ $('orderCount').textContent='—';
+ $('productRows').innerHTML=products.map(p=>`<tr><td><div style="display:flex;align-items:center;gap:9px">${p.image?`<img src="${esc(p.image)}" alt="">`:'<div style="width:48px;height:48px;background:#eee;border-radius:8px"></div>'}<b>${esc(p.name)}</b></div></td><td>Rs ${Number(p.price).toLocaleString()}</td><td>${esc(p.stock)}</td><td>${esc(p.category)}</td><td>${(p.audience||[]).map(a=>`<span class="pill">${esc(a)}</span>`).join('')}</td><td><button class="secondary" onclick="editProduct('${p.id}')">Edit</button> <button class="danger" onclick="deleteProduct('${p.id}')">Delete</button></td></tr>`).join('');
+ $('emptyProducts').classList.toggle('hidden',products.length>0);
+ $('categoryOptions').innerHTML=categories.map(c=>`<option value="${esc(c)}">`).join('');
+ $('categoryList').innerHTML=categories.length?categories.map(c=>`<span class="pill">${esc(c)} <button class="danger" style="padding:2px 6px" onclick="removeCategory('${esc(c)}')">×</button></span>`).join(' '):'<p class="empty">No categories yet.</p>';
+}
+function resetForm(){$('productForm').reset();$('editId').value='';$('stock').value=0;$('formTitle').textContent='Add New Product';document.querySelectorAll('#audienceChecks input').forEach(x=>x.checked=false)}
+$('audienceChecks').innerHTML=AUDIENCES.map(a=>`<label><input type="checkbox" value="${a}"> ${a}</label>`).join('');
+$('productForm').addEventListener('submit',e=>{
+ e.preventDefault();const audience=[...document.querySelectorAll('#audienceChecks input:checked')].map(x=>x.value);
+ if(!audience.length){alert('Kam az kam aik Shopping For option select karein.');return}
+ const id=$('editId').value||('p_'+Date.now());
+ const p={id,name:$('name').value.trim(),category:$('category').value.trim(),price:Number($('price').value),stock:Number($('stock').value||0),image:$('image').value.trim(),description:$('description').value.trim(),audience,sizes:$('sizes').value.split(',').map(x=>x.trim()).filter(Boolean),colors:$('colors').value.split(',').map(x=>x.trim()).filter(Boolean)};
+ const idx=products.findIndex(x=>x.id===id);if(idx>=0)products[idx]=p;else products.unshift(p);
+ if(!categories.includes(p.category))categories.push(p.category);save();resetForm();showTab('products');
+});
+window.editProduct=id=>{const p=products.find(x=>x.id===id);if(!p)return;showTab('add');$('editId').value=p.id;$('name').value=p.name;$('category').value=p.category;$('price').value=p.price;$('stock').value=p.stock;$('image').value=p.image;$('description').value=p.description;$('sizes').value=(p.sizes||[]).join(', ');$('colors').value=(p.colors||[]).join(', ');document.querySelectorAll('#audienceChecks input').forEach(x=>x.checked=(p.audience||[]).includes(x.value));$('formTitle').textContent='Edit Product'};
+window.deleteProduct=id=>{if(confirm('Is product ko delete karna hai?')){products=products.filter(x=>x.id!==id);save()}};
+window.removeCategory=c=>{if(confirm('Category list se remove karein? Products ki category text change nahi hogi.')){categories=categories.filter(x=>x!==c);save()}};
+$('addCategory').onclick=()=>{const c=$('newCategory').value.trim();if(!c)return;if(!categories.includes(c))categories.push(c);$('newCategory').value='';save()};
+$('resetForm').onclick=resetForm;
+function showTab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));['products','add','categories','orders'].forEach(id=>$(id).classList.toggle('hidden',id!==name))}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+render();
+</script>
+<script src="./site-settings.js"></script>
+</body></html>

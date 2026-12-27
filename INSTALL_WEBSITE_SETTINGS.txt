@@ -1,0 +1,13 @@
+NEW MATCHING CENTER - Website Settings installation
+
+1) Upload admin.html and site-settings.js to the GitHub repository root.
+2) Open index.html in GitHub and click Edit (pencil).
+3) Find the final </body> tag and add this line immediately BEFORE it:
+   <script src="./site-settings.js"></script>
+4) Commit changes. Open /admin.html and choose Website Settings.
+5) Save settings, then refresh the customer homepage.
+
+IMPORTANT:
+- These settings currently use localStorage in the same browser/device. They are a working demo, NOT shared with all customers or other devices.
+- For public live changes, connect the settings to Supabase and secure the admin login before launch.
+- Use full WhatsApp number with country code, e.g. 923001234567.
