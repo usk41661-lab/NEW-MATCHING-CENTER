@@ -81,8 +81,8 @@
       <div class="grid">
        <div class="field"><label>Website Name</label><input name="siteName" value="${esc(s.siteName)}"></div>
        <div class="field"><label>Announcement Bar</label><input name="announcement" value="${esc(s.announcement)}"></div>
-       <div class="field full"><label>Logo Image URL</label><input name="logoUrl" type="url" value="${esc(s.logoUrl)}" placeholder="https://..."></div>
-       <div class="field full"><label>Homepage Banner Image URL</label><input name="bannerUrl" type="url" value="${esc(s.bannerUrl)}" placeholder="https://..."></div>
+       <div class="field full"><label>Logo (Gallery se upload karein)</label><input id="nmcLogoFile" type="file" accept="image/*"><img id="nmcLogoPreview" alt="Logo preview" style="display:${s.logoUrl ? 'block' : 'none'};max-width:180px;max-height:100px;object-fit:contain;margin-top:8px"><small id="nmcLogoNote">Phone gallery se logo select karein.</small></div>
+       <div class="field full"><label>Homepage Banner (Gallery se upload karein)</label><input id="nmcBannerFile" type="file" accept="image/*"><img id="nmcBannerPreview" alt="Banner preview" style="display:${s.bannerUrl ? 'block' : 'none'};width:100%;max-width:420px;max-height:160px;object-fit:cover;margin-top:8px"><small id="nmcBannerNote">Phone gallery se banner select karein.</small></div>
        <div class="field"><label>Banner Small Heading</label><input name="heroEyebrow" value="${esc(s.heroEyebrow)}"></div>
        <div class="field"><label>Banner Main Heading</label><input name="heroTitle" value="${esc(s.heroTitle)}"></div>
        <div class="field full"><label>Banner Description</label><textarea name="heroText">${esc(s.heroText)}</textarea></div>
@@ -112,11 +112,21 @@
       main.appendChild(panel);
     }
     const form = panel.querySelector('form');
+    let uploadedLogo = s.logoUrl || '', uploadedBanner = s.bannerUrl || '';
+    const compress = async (file, maxSide, quality) => {
+      if (!file || !file.type.startsWith('image/')) throw new Error('Image file select karein.');
+      const src = await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});
+      const img = await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=src});
+      const scale=Math.min(1,maxSide/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',quality);
+    };
+    panel.querySelector('#nmcLogoFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{uploadedLogo=await compress(f,600,.8);const p=panel.querySelector('#nmcLogoPreview');p.src=uploadedLogo;p.style.display='block';panel.querySelector('#nmcLogoNote').textContent='Logo ready: '+f.name;}catch(err){alert(err.message||'Logo load nahi hua.')}});
+    panel.querySelector('#nmcBannerFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{uploadedBanner=await compress(f,1600,.78);const p=panel.querySelector('#nmcBannerPreview');p.src=uploadedBanner;p.style.display='block';panel.querySelector('#nmcBannerNote').textContent='Banner ready: '+f.name;}catch(err){alert(err.message||'Banner load nahi hua.')}});
     form.addEventListener('submit', e => {
       e.preventDefault();
       const data = Object.fromEntries(new FormData(form).entries());
-      write({ ...defaults, ...data });
-      panel.querySelector('#nmcSettingsMsg').textContent = 'Settings is browser mein save ho gayi hain. Store page refresh karein.';
+      delete data.logoUrl; delete data.bannerUrl;
+      write({ ...defaults, ...data, logoUrl: uploadedLogo || s.logoUrl || '', bannerUrl: uploadedBanner || s.bannerUrl || '' });
+      panel.querySelector('#nmcSettingsMsg').textContent = 'Settings aur selected images is browser mein save ho gayi hain. Store page refresh karein.';
     });
     panel.querySelector('#nmcResetSettings').addEventListener('click', () => {
       if (!confirm('Website settings reset karni hain?')) return;
