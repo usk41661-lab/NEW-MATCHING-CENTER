@@ -486,4 +486,55 @@ async function loadLiveProducts(){
   renderHome();
   renderShop();
 
-  if(currentProd
+     if(currentProduct){
+     const updated=products.find(p=>String(p.id)===String(currentProduct.id));
+     if(updated) openProduct(updated.id);
+   }
+
+  }catch(e){
+    console.error('Product loading error:',e);
+    productLoadError='Products load nahi ho sake. Refresh karein.';
+    renderHome();
+    renderShop();
+  }
+}
+
+function startNmcProductSync(){
+  loadLiveProducts();
+
+  if(window.nmcSupabase){
+    window.nmcSupabase
+      .channel('nmc-products-live')
+      .on(
+        'postgres_changes',
+        {event:'*',schema:'public',table:'products'},
+        ()=>loadLiveProducts()
+      )
+      .subscribe();
+  }
+}
+
+function initNmcWebsite(){
+  applySiteSettings();
+  renderHome();
+  updateCount();
+
+  if(products.length){
+    renderShop();
+  }
+
+  if(window.nmcSupabaseReady && window.nmcSupabase){
+    startNmcProductSync();
+  }else{
+    window.addEventListener(
+      'nmc-supabase-ready',
+      startNmcProductSync,
+      {once:true}
+    );
+  }
+}
+
+initNmcWebsite();
+</script>
+</body>
+</html>
