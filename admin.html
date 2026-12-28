@@ -57,7 +57,11 @@ header a{color:#f2dfb8;text-decoration:none;font-size:13px}
 </main>
 <script>
 const AUDIENCES=['Boy','Girl','Baby Boy','Baby Girl','Men','Women'];
-const PRODUCT_KEY='nmc_admin_demo_products_v1', CATEGORY_KEY='nmc_admin_demo_categories_v1';
+const PRODUCT_KEY='nmc_preview_products_v2', LEGACY_PRODUCT_KEY='nmc_admin_demo_products_v1', CATEGORY_KEY='nmc_admin_demo_categories_v1';
+// One-time migration: keep products already saved in the old admin key.
+if(!localStorage.getItem(PRODUCT_KEY) && localStorage.getItem(LEGACY_PRODUCT_KEY)){
+  try{const old=JSON.parse(localStorage.getItem(LEGACY_PRODUCT_KEY)||'[]');const migrated=old.map(p=>({...p,size:Array.isArray(p.sizes)?p.sizes.join(', '):(p.size||''),color:Array.isArray(p.colors)?p.colors.join(', '):(p.color||'')}));localStorage.setItem(PRODUCT_KEY,JSON.stringify(migrated));}catch(e){console.warn('Old products migration failed',e)}
+}
 let products=JSON.parse(localStorage.getItem(PRODUCT_KEY)||'[]');
 let selectedProductImage='';
 let categories=JSON.parse(localStorage.getItem(CATEGORY_KEY)||'[]');
