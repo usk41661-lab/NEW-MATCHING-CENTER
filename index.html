@@ -21,6 +21,8 @@ main{max-width:1180px;margin:auto;padding:22px 4%}
 footer{background:var(--navy);color:white;text-align:center;padding:30px 15px;margin-top:45px}footer p{color:#c9cdd2;font-size:12px}footer a{color:#e5c994}
 @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pic{height:155px}header{padding:13px 4%}nav{width:100%;justify-content:space-between;gap:5px}nav button{font-size:11px;padding:6px 2px}.hero{min-height:300px;padding:30px 7%}.section{margin:32px 0}.brand{font-size:17px}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-client.js"></script>
 </head>
 <body>
 <div class="top" id="announcement">PREMIUM STYLE · QUALITY YOU CAN TRUST · CASH ON DELIVERY</div>
@@ -36,26 +38,25 @@ footer{background:var(--navy);color:white;text-align:center;padding:30px 15px;ma
 <div class="row"><div class="field"><label>Search products</label><input id="search" placeholder="Search..." oninput="renderShop()"></div><div class="field"><label>Shopping for</label><select id="filterAudience" onchange="renderShop()"><option value="">Everyone</option><option>Boy</option><option>Girl</option><option>Baby Boy</option><option>Baby Girl</option><option>Men</option><option>Women</option></select></div><div class="field"><label>Category</label><select id="filterCat" onchange="renderShop()"><option value="">All categories</option></select></div></div><div id="shopProducts" class="grid"></div></section>
 <section id="cart" class="hidden"><div class="head"><h2>Your Shopping Cart</h2></div><div class="panel" id="cartItems"></div><div class="panel"><div class="itemline"><b>Subtotal</b><b id="subtotal">Rs. 0</b></div><button class="btn" onclick="show('checkout')">PROCEED TO CHECKOUT</button></div></section>
 <section id="checkout" class="hidden"><div class="head"><h2>Checkout</h2></div><div class="panel"><div class="row"><div class="field"><label>Full name</label><input id="custName" placeholder="Your name"></div><div class="field"><label>Mobile number</label><input id="custPhone" placeholder="03XXXXXXXXX"></div></div><div class="field"><label>Delivery address</label><textarea id="custAddress" placeholder="House, street, city"></textarea></div><div class="field"><label>Payment method</label><select id="payment"><option>Cash on Delivery</option><option disabled>Debit/Credit Card (gateway setup required)</option></select></div><p class="muted">Order details WhatsApp par bheji jayengi. Payment: Cash on Delivery.</p><button class="btn" onclick="placeOrder()">ORDER ON WHATSAPP</button></div></section>
-<section id="account" class="hidden"><div class="head"><h2>Customer Account</h2></div><div class="panel"><div class="notice">Demo account preview only. Secure registration and login will be connected with Supabase Auth in the backend phase.</div><div class="field"><label>Your name</label><input id="accountName" placeholder="Your name"></div><div class="field"><label>Email</label><input id="accountEmail" type="email" placeholder="you@example.com"></div><button class="btn" onclick="saveAccount()">SAVE PREVIEW PROFILE</button><p id="accountMsg" class="muted"></p></div><div class="panel"><h3>My Orders</h3><div id="myOrders"></div></div></section>
+<section id="account" class="hidden"><div class="head"><h2>Customer Account</h2></div><div class="panel"><div class="notice">Customer account registration/login backend abhi next phase mein connect hoga. Filhal products Supabase se live load hote hain.</div><div class="field"><label>Your name</label><input id="accountName" placeholder="Your name"></div><div class="field"><label>Email</label><input id="accountEmail" type="email" placeholder="you@example.com"></div><button class="btn" onclick="saveAccount()">SAVE PREVIEW PROFILE</button><p id="accountMsg" class="muted"></p></div><div class="panel"><h3>My Orders</h3><div id="myOrders"></div></div></section>
 <section id="track" class="hidden"><div class="head"><h2>Track Order</h2></div><div class="panel"><div class="field"><label>Order number</label><input id="trackNo" placeholder="Enter order number"></div><button class="btn" onclick="trackOrder()">TRACK</button><div id="trackResult"></div></div></section>
 </main>
 <footer><b id="footerBrand">NEW MATCHING CENTER</b><p>Everyday style. A better shopping experience.</p><div id="footerContact"></div><p>© <span id="year">2026</span> <span id="copyrightBrand">NEW MATCHING CENTER</span></p></footer>
 <script>
 const KEY='nmc_preview_products_v2',CART='nmc_preview_cart_v2',ORD='nmc_preview_orders_v2';
-const seed=[
-{id:'s1',name:'Classic Casual Shirt',category:'Shirts',audience:['Men','Boy'],price:2499,stock:12,size:'S, M, L, XL',color:'White, Blue',image:'',description:'A versatile everyday shirt.'},
-{id:'s2',name:'Everyday Elegance',category:'Dresses',audience:['Women','Girl'],price:3200,stock:8,size:'S, M, L',color:'Beige, Black',image:'',description:'Simple and elegant everyday style.'},
-{id:'s3',name:'Premium Trouser',category:'Trousers',audience:['Men','Boy'],price:2850,stock:10,size:'30, 32, 34, 36',color:'Black, Navy',image:'',description:'Comfortable tailored trouser.'},
-{id:'s4',name:'Classic Wrist Watch',category:'Accessories',audience:['Men','Women'],price:4500,stock:5,size:'One size',color:'Silver, Black',image:'',description:'A timeless accessory.'}
-];
+const seed=[];
 function load(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch(e){return f}}
-let products=load(KEY,seed),cart=load(CART,[]),orders=load(ORD,[]);
+let products=[],cart=load(CART,[]),orders=load(ORD,[]);
+let productLoadError='';
+function fromDbProduct(p){return {...p,id:p.id,name:p.name,category:p.category,price:Number(p.price||0),stock:Number(p.stock||0),image:p.image||p.image_url||'',description:p.description||'',audience:Array.isArray(p.audience)?p.audience:[],sizes:Array.isArray(p.sizes)?p.sizes:[],colors:Array.isArray(p.colors)?p.colors:[]}}
+async function loadLiveProducts(){try{if(!window.nmcSupabaseReady)throw new Error('Supabase client load nahi hua. Internet check karke refresh karein.');const {data,error}=await window.nmcSupabase.from('products').select('*').eq('is_active',true).order('created_at',{ascending:false});if(error)throw error;products=(data||[]).map(fromDbProduct);renderHome();if(!document.getElementById('shop').classList.contains('hidden'))renderShop();}catch(e){productLoadError=e.message||'Products load nahi ho sake.';console.error('NMC products:',e);renderHome();}}
+
 function save(){localStorage.setItem(KEY,JSON.stringify(products));localStorage.setItem(CART,JSON.stringify(cart));localStorage.setItem(ORD,JSON.stringify(orders))}
 function money(n){return 'Rs. '+Number(n||0).toLocaleString('en-PK')}
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function show(id){document.querySelectorAll('main>section').forEach(x=>x.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');if(id==='shop')renderShop();if(id==='cart')renderCart();if(id==='account')renderAccount();window.scrollTo(0,0)}
 function productCard(p){let a=Array.isArray(p.audience)?p.audience:[];return `<article class="card"><div class="pic">${p.image?`<img src="${safe(p.image)}" alt="${safe(p.name)}" onerror="this.remove()">`:'Product Image'}</div><div class="details"><small>${safe(p.category)}</small><h3>${safe(p.name)}</h3>${a.map(x=>`<span class="pill">${safe(x)}</span>`).join('')}<div class="price">${money(p.price)}</div><small>Stock: ${Number(p.stock)||0}</small><button onclick="addCart('${safe(p.id)}')">ADD TO CART</button></div></article>`}
-function renderHome(){homeProducts.innerHTML=products.slice(0,4).map(productCard).join('')||'<div class="empty">No products available.</div>';let cats=[...new Set(products.map(p=>p.category).filter(Boolean))];homeCats.innerHTML=cats.map(c=>`<button class="pill" onclick="show('shop');filterCat.value='${safe(c)}';renderShop()">${safe(c)}</button>`).join('')||'<span class="muted">Categories will appear here.</span>'}
+function renderHome(){homeProducts.innerHTML=products.slice(0,4).map(productCard).join('')||`<div class="empty">${safe(productLoadError||'No products available yet.')}</div>`;let cats=[...new Set(products.map(p=>p.category).filter(Boolean))];homeCats.innerHTML=cats.map(c=>`<button class="pill" onclick="show('shop');filterCat.value='${safe(c)}';renderShop()">${safe(c)}</button>`).join('')||'<span class="muted">Categories will appear here.</span>'}
 function renderShop(){let cats=[...new Set(products.map(p=>p.category).filter(Boolean))],old=filterCat.value;filterCat.innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option>${safe(c)}</option>`).join('');filterCat.value=cats.includes(old)?old:'';let q=search.value.toLowerCase(),cat=filterCat.value,aud=filterAudience.value;let list=products.filter(p=>(!cat||p.category===cat)&&(!aud||(p.audience||[]).includes(aud))&&(`${p.name} ${p.category} ${p.description} ${(p.audience||[]).join(' ')}`.toLowerCase().includes(q)));shopProducts.innerHTML=list.map(productCard).join('')||'<div class="empty">No matching products found.</div>'}
 function addCart(id){let p=products.find(x=>x.id===id);if(!p)return;let line=cart.find(x=>x.id===id);if(line)line.qty++;else cart.push({id,qty:1});save();updateCount();alert('Added to cart!')}
 function updateCount(){cartCount.textContent=cart.reduce((a,x)=>a+x.qty,0)}
@@ -107,6 +108,9 @@ function applySiteSettings(){
  footerContact.innerHTML=links.length?'<p>'+links.join(' · ')+'</p>':'';
  let old=document.getElementById('nmcWa');if(old)old.remove();if(s.whatsapp){let a=document.createElement('a');a.id='nmcWa';a.href='https://wa.me/'+s.whatsapp.replace(/\D/g,'');a.target='_blank';a.rel='noopener';a.textContent='WhatsApp';Object.assign(a.style,{position:'fixed',right:'16px',bottom:'16px',zIndex:9999,background:'#168a52',color:'#fff',padding:'13px 17px',borderRadius:'30px',fontWeight:'bold',textDecoration:'none',boxShadow:'0 3px 14px #0003'});document.body.appendChild(a)}
 }
-renderHome();updateCount();applySiteSettings();window.addEventListener('storage',e=>{if(e.key==='nmc_site_settings_v1')applySiteSettings()});
+renderHome();updateCount();applySiteSettings();
+function startNmcProductSync(){loadLiveProducts();if(window.nmcSupabase){window.nmcSupabase.channel('nmc-products-live').on('postgres_changes',{event:'*',schema:'public',table:'products'},()=>loadLiveProducts()).subscribe();}}
+if(window.nmcSupabaseReady)startNmcProductSync();else window.addEventListener('nmc-supabase-ready',startNmcProductSync,{once:true});
+window.addEventListener('storage',e=>{if(e.key==='nmc_site_settings_v1')applySiteSettings()});
 </script>
 </body></html>
