@@ -5,6 +5,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NEW MATCHING CENTER</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-client.js"></script>
+
 <style>
 :root{--navy:#101b2b;--gold:#c9a66b;--cream:#f7f4ee;--ink:#202631;--muted:#737985}
 *{box-sizing:border-box}
@@ -70,11 +74,9 @@ nav button{font-size:11px;padding:6px 2px}
 .detail-info h2{font-size:25px}
 }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-client.js"></script>
 </head>
-<body>
 
+<body>
 <div class="top" id="announcement">PREMIUM STYLE · QUALITY YOU CAN TRUST · CASH ON DELIVERY</div>
 
 <header>
@@ -89,12 +91,12 @@ nav button{font-size:11px;padding:6px 2px}
 </header>
 
 <main>
-
 <section id="home">
 <div class="hero" id="hero">
 <div>
 <div class="eyebrow" id="heroEyebrow">THE NEW COLLECTION</div>
-<h1 id="heroTitle">Style that feels<br>like you.</h1>
+<h1 id="heroTitle">Style that feels
+like you.</h1>
 <p id="heroText">Discover thoughtfully selected fashion and everyday essentials. A fresh look, a confident you.</p>
 <button class="btn" onclick="show('shop')">EXPLORE COLLECTION</button>
 </div>
@@ -113,8 +115,7 @@ nav button{font-size:11px;padding:6px 2px}
 <div class="head"><small id="shopBrand">NEW MATCHING CENTER</small><h2>Shop Collection</h2></div>
 <div class="row">
 <div class="field"><label>Search products</label><input id="search" placeholder="Search..." oninput="renderShop()"></div>
-<div class="field">
-<label>Shopping for</label>
+<div class="field"><label>Shopping for</label>
 <select id="filterAudience" onchange="renderShop()">
 <option value="">Everyone</option><option>Boy</option><option>Girl</option><option>Baby Boy</option><option>Baby Girl</option><option>Men</option><option>Women</option>
 </select>
@@ -146,7 +147,7 @@ nav button{font-size:11px;padding:6px 2px}
 <div class="field"><label>Mobile number</label><input id="custPhone" placeholder="03XXXXXXXXX"></div>
 </div>
 <div class="field"><label>Delivery address</label><textarea id="custAddress" placeholder="House, street, city"></textarea></div>
-<div class="field"><label>Payment method</label><select id="payment"><option>Cash on Delivery</option><option disabled>Debit/Credit Card (gateway setup required)</option></select></div>
+<div class="field"><label>Payment method</label><select id="payment"><option>Cash on Delivery</option></select></div>
 <p class="muted">Order details WhatsApp par bheji jayengi. Payment: Cash on Delivery.</p>
 <button class="btn" onclick="placeOrder()">ORDER ON WHATSAPP</button>
 </div>
@@ -155,7 +156,7 @@ nav button{font-size:11px;padding:6px 2px}
 <section id="account" class="hidden">
 <div class="head"><h2>Customer Account</h2></div>
 <div class="panel">
-<div class="notice">Customer account registration/login backend abhi next phase mein connect hoga. Filhal products Supabase se live load hote hain.</div>
+<div class="notice">Customer account preview.</div>
 <div class="field"><label>Your name</label><input id="accountName" placeholder="Your name"></div>
 <div class="field"><label>Email</label><input id="accountEmail" type="email" placeholder="you@example.com"></div>
 <button class="btn" onclick="saveAccount()">SAVE PREVIEW PROFILE</button>
@@ -172,7 +173,6 @@ nav button{font-size:11px;padding:6px 2px}
 <div id="trackResult"></div>
 </div>
 </section>
-
 </main>
 
 <footer>
@@ -188,7 +188,11 @@ const CART='nmc_preview_cart_v2';
 const ORD='nmc_preview_orders_v2';
 const LIVE_CACHE='nmc_live_products_cache_v1';
 
-function load(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch(e){return f}}
+const $=id=>document.getElementById(id);
+function load(k,f){
+ try{return JSON.parse(localStorage.getItem(k))??f}
+ catch(e){return f}
+}
 
 let products=load(LIVE_CACHE,[]);
 let cart=load(CART,[]);
@@ -197,243 +201,289 @@ let productLoadError='';
 let currentProduct=null;
 
 function fromDbProduct(p){
-return {...p,id:p.id,name:p.name,category:p.category,price:Number(p.price||0),stock:Number(p.stock||0),image:p.image||p.image_url||'',description:p.description||'',audience:Array.isArray(p.audience)?p.audience:[],sizes:Array.isArray(p.sizes)?p.sizes:[],colors:Array.isArray(p.colors)?p.colors:[]}
+ return {
+  ...p,
+  id:p.id,
+  name:p.name||'Unnamed product',
+  category:p.category||'General',
+  price:Number(p.price||0),
+  stock:Number(p.stock||0),
+  image:p.image||p.image_url||'',
+  description:p.description||'',
+  audience:Array.isArray(p.audience)?p.audience:[],
+  sizes:Array.isArray(p.sizes)?p.sizes:[],
+  colors:Array.isArray(p.colors)?p.colors:[]
+ };
 }
 
 function save(){
-localStorage.setItem(KEY,JSON.stringify(products));
-localStorage.setItem(CART,JSON.stringify(cart));
-localStorage.setItem(ORD,JSON.stringify(orders));
+ localStorage.setItem(KEY,JSON.stringify(products));
+ localStorage.setItem(CART,JSON.stringify(cart));
+ localStorage.setItem(ORD,JSON.stringify(orders));
 }
 
 function money(n){return 'Rs. '+Number(n||0).toLocaleString('en-PK')}
 
 function safe(s){
-return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+ return String(s??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
 }
 
 function show(id){
-document.querySelectorAll('main>section').forEach(x=>x.classList.add('hidden'));
-document.getElementById(id).classList.remove('hidden');
-if(id==='shop')renderShop();
-if(id==='cart')renderCart();
-if(id==='account')renderAccount();
-window.scrollTo(0,0);
+ document.querySelectorAll('main>section').forEach(x=>x.classList.add('hidden'));
+ $(id).classList.remove('hidden');
+ if(id==='shop')renderShop();
+ if(id==='cart')renderCart();
+ if(id==='account')renderAccount();
+ window.scrollTo(0,0);
 }
 
 function productCard(p){
-let a=Array.isArray(p.audience)?p.audience:[];
-return `<article class="card">
-<div class="pic" onclick="openProduct('${safe(p.id)}')">
-${p.image?`<img src="${safe(p.image)}" alt="${safe(p.name)}" loading="lazy" decoding="async" onerror="this.remove()">`:'Product Image'}
-</div>
-<div class="details">
-<small>${safe(p.category)}</small>
-<h3 onclick="openProduct('${safe(p.id)}')">${safe(p.name)}</h3>
-${a.map(x=>`<span class="pill">${safe(x)}</span>`).join('')}
-<div class="price">${money(p.price)}</div>
-<small>Stock: ${Number(p.stock)||0}</small>
-<button onclick="addCart('${safe(p.id)}')">ADD TO CART</button>
-<button onclick="openProduct('${safe(p.id)}')">VIEW DETAILS</button>
-</div>
-</article>`;
+ const id=encodeURIComponent(String(p.id));
+ const audience=p.audience||[];
+ return `<article class="card">
+ <div class="pic" onclick="openProduct('${id}')">
+ ${p.image?`<img src="${safe(p.image)}" alt="${safe(p.name)}" loading="lazy" decoding="async" onerror="this.style.display='none'">`:'Product Image'}
+ </div>
+ <div class="details">
+ <small>${safe(p.category)}</small>
+ <h3 onclick="openProduct('${id}')">${safe(p.name)}</h3>
+ ${audience.map(x=>`<span class="pill">${safe(x)}</span>`).join('')}
+ <div class="price">${money(p.price)}</div>
+ <small>Stock: ${Number(p.stock)||0}</small>
+ <button onclick="addCart('${id}')">ADD TO CART</button>
+ <button onclick="openProduct('${id}')">VIEW DETAILS</button>
+ </div></article>`;
 }
 
 function renderHome(){
-homeProducts.innerHTML=products.slice(0,4).map(productCard).join('')||`<div class="empty">${safe(productLoadError||'No products available yet.')}</div>`;
-let cats=[...new Set(products.map(p=>p.category).filter(Boolean))];
-homeCats.innerHTML=cats.map(c=>`<button class="pill" onclick="show('shop');filterCat.value='${safe(c)}';renderShop()">${safe(c)}</button>`).join('')||'<span class="muted">Categories will appear here.</span>';
+ $('homeProducts').innerHTML=products.slice(0,4).map(productCard).join('')||
+ `<div class="empty">${safe(productLoadError||'Loading products...')}</div>`;
+ const cats=[...new Set(products.map(p=>p.category).filter(Boolean))];
+ $('homeCats').innerHTML=cats.map(c=>
+ `<button class="pill" onclick="show('shop');$('filterCat').value=${JSON.stringify(c)};renderShop()">${safe(c)}</button>`
+ ).join('')||'<span class="muted">Categories will appear here.</span>';
 }
 
 function renderShop(){
-let cats=[...new Set(products.map(p=>p.category).filter(Boolean))];
-let old=filterCat.value;
-filterCat.innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option>${safe(c)}</option>`).join('');
-filterCat.value=cats.includes(old)?old:'';
-let q=search.value.toLowerCase(),cat=filterCat.value,aud=filterAudience.value;
-let list=products.filter(p=>(!cat||p.category===cat)&&(!aud||(p.audience||[]).includes(aud))&&(`${p.name} ${p.category} ${p.description} ${(p.audience||[]).join(' ')}`.toLowerCase().includes(q)));
-shopProducts.innerHTML=list.map(productCard).join('')||'<div class="empty">No matching products found.</div>';
+ const cats=[...new Set(products.map(p=>p.category).filter(Boolean))];
+ const old=$('filterCat').value;
+ $('filterCat').innerHTML='<option value="">All categories</option>'+
+ cats.map(c=>`<option value="${safe(c)}">${safe(c)}</option>`).join('');
+ $('filterCat').value=cats.includes(old)?old:'';
+ const q=$('search').value.toLowerCase();
+ const cat=$('filterCat').value;
+ const aud=$('filterAudience').value;
+ const list=products.filter(p=>
+ (!cat||p.category===cat)&&
+ (!aud||(p.audience||[]).includes(aud))&&
+ (`${p.name} ${p.category} ${p.description} ${(p.audience||[]).join(' ')}`).toLowerCase().includes(q)
+ );
+ $('shopProducts').innerHTML=list.map(productCard).join('')||
+ '<div class="empty">No matching products found.</div>';
 }
 
 function openProduct(id){
-let p=products.find(x=>String(x.id)===String(id));
-if(!p)return;
-currentProduct=p;
-let sizes=p.sizes||[];
-let colors=p.colors||[];
-detailContent.innerHTML=`
-<div class="detail-layout">
-<div>
-${p.image?`<img class="detail-image" src="${safe(p.image)}" alt="${safe(p.name)}">`:'<div class="pic">Product Image</div>'}
-</div>
-<div class="detail-info">
-<small>${safe(p.category)}</small>
-<h2>${safe(p.name)}</h2>
-<div class="detail-price">${money(p.price)}</div>
-<p>${safe(p.description||'No product description available.')}</p>
-<p><b>Stock:</b> ${Number(p.stock)||0}</p>
-${sizes.length?`<p><b>Available Sizes:</b><br>${sizes.map(x=>`<span class="pill">${safe(x)}</span>`).join('')}</p>`:''}
-${colors.length?`<p><b>Available Colors:</b><br>${colors.map(x=>`<span class="pill">${safe(x)}</span>`).join('')}</p>`:''}
-<p><b>For:</b> ${(p.audience||[]).map(safe).join(', ')||'Everyone'}</p>
-<button class="btn" onclick="addCart('${safe(p.id)}')">ADD TO CART</button>
-</div>
-</div>`;
-show('productDetail');
+ id=decodeURIComponent(String(id));
+ const p=products.find(x=>String(x.id)===id);
+ if(!p)return;
+ currentProduct=p;
+ const sizes=p.sizes||[];
+ const colors=p.colors||[];
+ $('detailContent').innerHTML=`
+ <div class="detail-layout">
+ <div>${p.image?`<img class="detail-image" src="${safe(p.image)}" alt="${safe(p.name)}">`:'<div class="pic">Product Image</div>'}</div>
+ <div class="detail-info">
+ <small>${safe(p.category)}</small>
+ <h2>${safe(p.name)}</h2>
+ <div class="detail-price">${money(p.price)}</div>
+ <p>${safe(p.description||'No product description available.')}</p>
+ <p><b>Stock:</b> ${Number(p.stock)||0}</p>
+ ${sizes.length?`<p><b>Available Sizes:</b><br>${sizes.map(x=>`<span class="pill">${safe(x)}</span>`).join('')}</p>`:''}
+ ${colors.length?`<p><b>Available Colors:</b><br>${colors.map(x=>`<span class="pill">${safe(x)}</span>`).join('')}</p>`:''}
+ <p><b>For:</b> ${(p.audience||[]).map(safe).join(', ')||'Everyone'}</p>
+ <button class="btn" onclick="addCart('${encodeURIComponent(String(p.id))}')">ADD TO CART</button>
+ </div></div>`;
+ show('productDetail');
 }
 
 function addCart(id){
-let p=products.find(x=>String(x.id)===String(id));
-if(!p)return;
-let line=cart.find(x=>String(x.id)===String(id));
-if(line)line.qty++;
-else cart.push({id,qty:1});
-save();
-updateCount();
-alert('Added to cart!');
+ id=decodeURIComponent(String(id));
+ const p=products.find(x=>String(x.id)===id);
+ if(!p)return alert('Product not found. Please refresh the page.');
+ const line=cart.find(x=>String(x.id)===id);
+ if(line)line.qty++;
+ else cart.push({id,qty:1});
+ save();updateCount();
+ alert('Added to cart!');
 }
 
-function updateCount(){cartCount.textContent=cart.reduce((a,x)=>a+x.qty,0)}
+function updateCount(){
+ $('cartCount').textContent=cart.reduce((a,x)=>a+Number(x.qty||0),0);
+}
 
 function renderCart(){
-if(!cart.length){
-cartItems.innerHTML='<div class="empty">Your cart is empty.</div>';
-subtotal.textContent=money(0);
-return;
-}
-let total=0;
-cartItems.innerHTML=cart.map(x=>{
-let p=products.find(y=>String(y.id)===String(x.id));
-if(!p)return '';
-total+=p.price*x.qty;
-return `<div class="itemline"><div><b>${safe(p.name)}</b><div class="muted">${money(p.price)} × ${x.qty}</div></div><div><button class="plain" onclick="changeQty('${safe(x.id)}',-1)">−</button> ${x.qty} <button class="plain" onclick="changeQty('${safe(x.id)}',1)">+</button> <button class="plain danger" onclick="removeCart('${safe(x.id)}')">Remove</button></div></div>`;
-}).join('');
-subtotal.textContent=money(total);
+ if(!cart.length){
+  $('cartItems').innerHTML='<div class="empty">Your cart is empty.</div>';
+  $('subtotal').textContent=money(0);
+  return;
+ }
+ let total=0;
+ $('cartItems').innerHTML=cart.map(x=>{
+  const p=products.find(y=>String(y.id)===String(x.id));
+  if(!p)return '';
+  total+=p.price*x.qty;
+  const id=encodeURIComponent(String(x.id));
+  return `<div class="itemline"><div><b>${safe(p.name)}</b><div class="muted">${money(p.price)} × ${x.qty}</div></div>
+  <div><button class="plain" onclick="changeQty('${id}',-1)">−</button> ${x.qty}
+  <button class="plain" onclick="changeQty('${id}',1)">+</button>
+  <button class="plain danger" onclick="removeCart('${id}')">Remove</button></div></div>`;
+ }).join('');
+ $('subtotal').textContent=money(total);
 }
 
 function changeQty(id,d){
-let x=cart.find(y=>String(y.id)===String(id));
-if(x)x.qty+=d;
-cart=cart.filter(x=>x.qty>0);
-save();updateCount();renderCart();
+ id=decodeURIComponent(String(id));
+ const x=cart.find(y=>String(y.id)===id);
+ if(x)x.qty+=d;
+ cart=cart.filter(x=>x.qty>0);
+ save();updateCount();renderCart();
 }
 
 function removeCart(id){
-cart=cart.filter(x=>String(x.id)!==String(id));
-save();updateCount();renderCart();
+ id=decodeURIComponent(String(id));
+ cart=cart.filter(x=>String(x.id)!==id);
+ save();updateCount();renderCart();
 }
 
 function placeOrder(){
-let name=custName.value.trim(),phone=custPhone.value.trim(),address=custAddress.value.trim();
-if(!cart.length)return alert('Your cart is empty.');
-if(!name||!phone||!address)return alert('Please enter name, mobile number and delivery address.');
-let total=cart.reduce((sum,x)=>{let p=products.find(y=>String(y.id)===String(x.id));return sum+(p?p.price*x.qty:0)},0);
-let number='NMC-'+Date.now().toString().slice(-8);
-let orderItems=cart.map(x=>({...x}));
-let lines=orderItems.map(x=>{let p=products.find(y=>String(y.id)===String(x.id));return p?`- ${p.name} | Qty: ${x.qty} | ${money(p.price*x.qty)}`:''}).filter(Boolean);
-let message=[
-'NEW MATCHING CENTER - NEW ORDER',
-'Order No: '+number,
-'Customer: '+name,
-'Mobile: '+phone,
-'Delivery Address: '+address,
-'Payment: Cash on Delivery',
-'',
-'ORDER ITEMS:',
-...lines,
-'',
-'TOTAL: '+money(total)
-].join('\n');
-orders.unshift({number,name,phone,address,payment:'Cash on Delivery',total,status:'Pending',items:orderItems,date:new Date().toLocaleString()});
-save();
-let whatsappUrl='https://wa.me/923462722543?text='+encodeURIComponent(message);
-let waWindow=window.open(whatsappUrl,'_blank');
-if(!waWindow)window.location.href=whatsappUrl;
-cart=[];save();updateCount();
-trackNo.value=number;
-alert('WhatsApp khul jayega. Wahan Send button dabakar order confirm kar dein.');
-show('account');
+ const name=$('custName').value.trim();
+ const phone=$('custPhone').value.trim();
+ const address=$('custAddress').value.trim();
+ if(!cart.length)return alert('Your cart is empty.');
+ if(!name||!phone||!address)return alert('Please enter name, mobile number and delivery address.');
+
+ const total=cart.reduce((sum,x)=>{
+  const p=products.find(y=>String(y.id)===String(x.id));
+  return sum+(p?p.price*x.qty:0);
+ },0);
+ const number='NMC-'+Date.now().toString().slice(-8);
+ const orderItems=cart.map(x=>({...x}));
+ const lines=orderItems.map(x=>{
+  const p=products.find(y=>String(y.id)===String(x.id));
+  return p?`- ${p.name} | Qty: ${x.qty} | ${money(p.price*x.qty)}`:'';
+ }).filter(Boolean);
+
+ const message=[
+ 'NEW MATCHING CENTER - NEW ORDER',
+ 'Order No: '+number,
+ 'Customer: '+name,
+ 'Mobile: '+phone,
+ 'Delivery Address: '+address,
+ 'Payment: Cash on Delivery','',
+ 'ORDER ITEMS:',...lines,'','TOTAL: '+money(total)
+ ].join('\n');
+
+ orders.unshift({number,name,phone,address,payment:'Cash on Delivery',total,status:'Pending',items:orderItems,date:new Date().toLocaleString()});
+ save();
+
+ const url='https://wa.me/923462722543?text='+encodeURIComponent(message);
+ window.open(url,'_blank');
+
+ cart=[];save();updateCount();
+ $('trackNo').value=number;
+ alert('WhatsApp mein Send button dabakar order confirm karein.');
+ show('account');
 }
 
 function saveAccount(){
-localStorage.setItem('nmc_preview_profile',JSON.stringify({n:accountName.value.trim(),e:accountEmail.value.trim()}));
-accountMsg.textContent='Preview profile saved on this device.';
+ localStorage.setItem('nmc_preview_profile',JSON.stringify({
+  n:$('accountName').value.trim(),
+  e:$('accountEmail').value.trim()
+ }));
+ $('accountMsg').textContent='Preview profile saved on this device.';
 }
 
 function renderAccount(){
-let p=load('nmc_preview_profile',{});
-accountName.value=p.n||'';
-accountEmail.value=p.e||'';
-myOrders.innerHTML=orders.map(o=>`<div class="itemline"><div><b>${safe(o.number)}</b><div class="muted">${safe(o.date)} · ${money(o.total)}</div></div><span class="pill">${safe(o.status)}</span></div>`).join('')||'<p class="muted">No orders yet.</p>';
+ const p=load('nmc_preview_profile',{});
+ $('accountName').value=p.n||'';
+ $('accountEmail').value=p.e||'';
+ $('myOrders').innerHTML=orders.map(o=>
+ `<div class="itemline"><div><b>${safe(o.number)}</b><div class="muted">${safe(o.date)} · ${money(o.total)}</div></div><span class="pill">${safe(o.status)}</span></div>`
+ ).join('')||'<p class="muted">No orders yet.</p>';
 }
 
 function trackOrder(){
-let no=trackNo.value.trim(),o=orders.find(x=>x.number.toLowerCase()===no.toLowerCase());
-trackResult.innerHTML=o?`<div class="notice">Order <b>${safe(o.number)}</b> status: <b>${safe(o.status)}</b><br>Total: ${money(o.total)}</div>`:'<p class="danger">Order not found on this browser.</p>';
+ const no=$('trackNo').value.trim();
+ const o=orders.find(x=>x.number.toLowerCase()===no.toLowerCase());
+ $('trackResult').innerHTML=o?
+ `<div class="notice">Order <b>${safe(o.number)}</b> status: <b>${safe(o.status)}</b><br>Total: ${money(o.total)}</div>`:
+ '<p class="danger">Order not found on this browser.</p>';
 }
 
 function applySiteSettings(){
-const defaults={siteName:'NEW MATCHING CENTER',announcement:'PREMIUM STYLE · QUALITY YOU CAN TRUST · CASH ON DELIVERY',logoUrl:'',bannerUrl:'',heroEyebrow:'THE NEW COLLECTION',heroTitle:'Style that feels like you.',heroText:'Discover thoughtfully selected fashion and everyday essentials. A fresh look, a confident you.',whatsapp:'',phone:'',email:'',address:'',facebook:'',instagram:'',tiktok:'',youtube:''};
-const s={...defaults,...load('nmc_site_settings_v1',{})};
-document.title=s.siteName;
-announcement.textContent=s.announcement;
-siteBrand.innerHTML=s.logoUrl?`<img src="${safe(s.logoUrl)}" alt="${safe(s.siteName)}" style="max-height:48px;max-width:190px;object-fit:contain">`:safe(s.siteName);
-shopBrand.textContent=s.siteName;
-footerBrand.textContent=s.siteName;
-copyrightBrand.textContent=s.siteName;
-heroEyebrow.textContent=s.heroEyebrow;
-heroTitle.textContent=s.heroTitle;
-heroText.textContent=s.heroText;
-if(s.bannerUrl)hero.style.background=`linear-gradient(90deg,#101b2bee,#101b2b44),url("${s.bannerUrl.replace(/["\\]/g,'')}") center/cover no-repeat`;
-let links=[];
-if(s.phone)links.push(`<a href="tel:${safe(s.phone)}">Phone: ${safe(s.phone)}</a>`);
-if(s.email)links.push(`<a href="mailto:${safe(s.email)}">Email: ${safe(s.email)}</a>`);
-if(s.address)links.push(safe(s.address));
-for(let [n,u] of [['Facebook',s.facebook],['Instagram',s.instagram],['TikTok',s.tiktok],['YouTube',s.youtube]])if(u)links.push(`<a target="_blank" rel="noopener" href="${safe(u)}">${n}</a>`);
-footerContact.innerHTML=links.length?'<p>'+links.join(' · ')+'</p>':'';
-let old=document.getElementById('nmcWa');
-if(old)old.remove();
-if(s.whatsapp){
-let a=document.createElement('a');
-a.id='nmcWa';a.href='https://wa.me/'+s.whatsapp.replace(/\D/g,'');
-a.target='_blank';a.rel='noopener';a.textContent='WhatsApp';
-Object.assign(a.style,{position:'fixed',right:'16px',bottom:'16px',zIndex:9999,background:'#168a52',color:'#fff',padding:'13px 17px',borderRadius:'30px',fontWeight:'bold',textDecoration:'none',boxShadow:'0 3px 14px #0003'});
-document.body.appendChild(a);
-}
+ const defaults={
+  siteName:'NEW MATCHING CENTER',
+  announcement:'PREMIUM STYLE · QUALITY YOU CAN TRUST · CASH ON DELIVERY',
+  logoUrl:'',bannerUrl:'',
+  heroEyebrow:'THE NEW COLLECTION',
+  heroTitle:'Style that feels like you.',
+  heroText:'Discover thoughtfully selected fashion and everyday essentials. A fresh look, a confident you.',
+  whatsapp:'',phone:'',email:'',address:'',
+  facebook:'',instagram:'',tiktok:'',youtube:''
+ };
+ const s={...defaults,...load('nmc_site_settings_v1',{})};
+ document.title=s.siteName;
+ $('announcement').textContent=s.announcement;
+ $('siteBrand').innerHTML=s.logoUrl?
+ `<img src="${safe(s.logoUrl)}" alt="${safe(s.siteName)}" style="max-height:48px;max-width:190px;object-fit:contain">`:
+ safe(s.siteName);
+ $('shopBrand').textContent=s.siteName;
+ $('footerBrand').textContent=s.siteName;
+ $('copyrightBrand').textContent=s.siteName;
+ $('heroEyebrow').textContent=s.heroEyebrow;
+ $('heroTitle').textContent=s.heroTitle;
+ $('heroText').textContent=s.heroText;
+ if(s.bannerUrl)$('hero').style.background=`linear-gradient(90deg,#101b2bee,#101b2b44),url("${s.bannerUrl.replace(/["\\]/g,'')}") center/cover no-repeat`;
+ let links=[];
+ if(s.phone)links.push(`<a href="tel:${safe(s.phone)}">Phone: ${safe(s.phone)}</a>`);
+ if(s.email)links.push(`<a href="mailto:${safe(s.email)}">Email: ${safe(s.email)}</a>`);
+ if(s.address)links.push(safe(s.address));
+ for(const [n,u] of [['Facebook',s.facebook],['Instagram',s.instagram],['TikTok',s.tiktok],['YouTube',s.youtube]]){
+  if(u)links.push(`<a target="_blank" rel="noopener" href="${safe(u)}">${n}</a>`);
+ }
+ $('footerContact').innerHTML=links.length?'<p>'+links.join(' · ')+'</p>':'';
+ const old=$('nmcWa');
+ if(old)old.remove();
+ if(s.whatsapp){
+  const a=document.createElement('a');
+  a.id='nmcWa';
+  a.href='https://wa.me/'+s.whatsapp.replace(/\D/g,'');
+  a.target='_blank';a.rel='noopener';a.textContent='WhatsApp';
+  Object.assign(a.style,{position:'fixed',right:'16px',bottom:'16px',zIndex:9999,background:'#168a52',color:'#fff',padding:'13px 17px',borderRadius:'30px',fontWeight:'bold',textDecoration:'none',boxShadow:'0 3px 14px #0003'});
+  document.body.appendChild(a);
+ }
 }
 
 async function loadLiveProducts(){
-try{
-if(!window.nmcSupabaseReady)throw new Error('Supabase client load nahi hua. Internet check karke refresh karein.');
-const {data,error}=await window.nmcSupabase.from('products').select('*').eq('is_active',true).order('created_at',{ascending:false});
-if(error)throw error;
-products=(data||[]).map(fromDbProduct);
-localStorage.setItem(LIVE_CACHE,JSON.stringify(products));
-productLoadError='';
-renderHome();
-if(!document.getElementById('shop').classList.contains('hidden'))renderShop();
-if(currentProduct){
-let updated=products.find(p=>String(p.id)===String(currentProduct.id));
-if(updated)currentProduct=updated;
-}
-}catch(e){
-productLoadError=e.message||'Products load nahi ho sake.';
-console.error('NMC products:',e);
-if(!products.length)renderHome();
-}
-}
+ try{
+  if(!window.nmcSupabaseReady||!window.nmcSupabase){
+   throw new Error('Supabase connection ready nahi hai. Internet check karke refresh karein.');
+  }
 
-renderHome();
-updateCount();
-applySiteSettings();
+  const {data,error}=await window.nmcSupabase
+   .from('products')
+   .select('*')
+   .eq('is_active',true)
+   .order('created_at',{ascending:false});
 
-function startNmcProductSync(){
-loadLiveProducts();
-if(window.nmcSupabase){
-window.nmcSupabase.channel('nmc-products-live')
-.on('postgres_changes',{event:'*',schema:'public',table:'products'},()=>loadLiveProducts())
-.subscribe();
-}
-}
+  if(error)throw error;
 
-if(window.nmcSupabaseReady)startNmcProductSync();
-el
+  products=(data||[]).map(fromDbProduct);
+  localStorage.setItem(LIVE_CACHE,JSON.stringify(products));
+  productLoadError='';
+  renderHome();
+  renderShop();
+
+  if(currentProd
